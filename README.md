@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BarberBook | Projeto de Portfólio
 
-## Getting Started
+Aplicação de agendamento de barbearia feita para portfólio, com fluxo real de cadastro de horários.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router)
+- TypeScript
+- Tailwind CSS
+- Prisma + SQLite (persistência local)
+
+## Rodando localmente
+
+1. Instale dependências (caso necessário):
+
+```bash
+npm install
+```
+
+2. Gere o cliente Prisma:
+
+```bash
+npm run db:generate
+```
+
+3. Rode as migrações:
+
+```bash
+npm run db:migrate -- --name setup
+```
+
+4. Inicie o servidor:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000 para o site de agendamento e http://localhost:3000/dashboard para o painel.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Funcionalidades
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Formulário de agendamento com nome, telefone, serviço e data/hora
+- API em `/api/appointments` para criar e listar agendamentos
+- Dashboard com próximos horários cadastrados
+- Projeto pronto para evoluir com autenticação e controle de status
 
-## Learn More
+## Scripts úteis
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` inicia o ambiente de desenvolvimento
+- `npm run build` gera build de produção
+- `npm run start` sobe a build de produção
+- `npm run lint` executa lint
+- `npm run db:generate` gera cliente Prisma
+- `npm run db:migrate` cria/aplica migrações
+- `npm run db:studio` abre Prisma Studio

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="30" fill="#4338ca" />
+  
+  <!-- Scissors icon -->
+  <g transform="translate(32,32) rotate(-30)" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left blade -->
+    <circle cx="-8" cy="10" r="6" fill="none"/>
+    <line x1="-4" y1="5" x2="8" y2="-14"/>
+    
+    <!-- Right blade -->
+    <circle cx="8" cy="10" r="6" fill="none"/>
+    <line x1="4" y1="5" x2="-8" y2="-14"/>
+  </g>
+</svg>
