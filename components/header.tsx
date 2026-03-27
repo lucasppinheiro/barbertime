@@ -2,38 +2,32 @@ import Link from "next/link";
 
 export function Header() {
   return (
-    <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="text-lg font-bold tracking-tight text-zinc-900">
+    <header className="sticky top-0 z-30 border-b border-stone-900/10 bg-[var(--background)] shadow-[0_10px_30px_rgba(25,20,16,0.04)]">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between px-6">
+        <Link href="/" className="flex items-center gap-3">
+          <span className="font-[family-name:var(--font-display)] text-3xl uppercase tracking-[0.18em] text-stone-950">
             BarberTime
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center gap-1 text-sm">
           <Link
             href="/"
-            className="rounded-md px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
+            className="rounded-full px-3 py-2 font-medium text-stone-600 transition hover:bg-stone-950/5 hover:text-stone-950"
           >
             Início
           </Link>
           <Link
             href="/#servicos"
-            className="rounded-md px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
+            className="rounded-full px-3 py-2 font-medium text-stone-600 transition hover:bg-stone-950/5 hover:text-stone-950"
           >
             Serviços
           </Link>
           <Link
             href="/#agendar"
-            className="rounded-md px-3 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900"
+            className="rounded-full px-3 py-2 font-medium text-stone-600 transition hover:bg-stone-950/5 hover:text-stone-950"
           >
             Agendar
-          </Link>
-          <Link
-            href="/dashboard"
-            className="ml-2 inline-flex h-9 items-center rounded-md bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700"
-          >
-            Painel
           </Link>
         </nav>
       </div>

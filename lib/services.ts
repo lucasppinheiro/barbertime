@@ -1,38 +1,67 @@
-export const services = [
+export type AppointmentService = {
+  id: string;
+  name: string;
+  priceLabel: string;
+  durationMinutes: number;
+  description: string;
+};
+
+export const services: AppointmentService[] = [
   {
+    id: "corte-tradicional",
     name: "Corte Tradicional",
-    price: "R$ 45",
-    duration: "30 min",
+    priceLabel: "R$ 45",
+    durationMinutes: 30,
     description: "Corte clássico com máquina e tesoura, finalizado com pomada.",
   },
   {
+    id: "barba",
     name: "Barba",
-    price: "R$ 35",
-    duration: "20 min",
+    priceLabel: "R$ 35",
+    durationMinutes: 20,
     description: "Aparar e modelar com navalha, toalha quente e balm.",
   },
   {
+    id: "corte-barba",
     name: "Corte + Barba",
-    price: "R$ 70",
-    duration: "50 min",
+    priceLabel: "R$ 70",
+    durationMinutes: 50,
     description: "Combo completo de corte e barba com acabamento premium.",
   },
   {
+    id: "pigmentacao",
     name: "Pigmentação",
-    price: "R$ 60",
-    duration: "40 min",
-    description: "Disfarce de falhas e fios brancos para um visual mais jovem.",
+    priceLabel: "R$ 60",
+    durationMinutes: 40,
+    description: "Disfarce de falhas e fios brancos para um visual mais uniforme.",
   },
   {
+    id: "sobrancelha",
     name: "Sobrancelha",
-    price: "R$ 20",
-    duration: "10 min",
-    description: "Design e limpeza com navalha para destaque no olhar.",
+    priceLabel: "R$ 20",
+    durationMinutes: 10,
+    description: "Design e limpeza para um acabamento preciso.",
   },
   {
+    id: "corte-infantil",
     name: "Corte Infantil",
-    price: "R$ 35",
-    duration: "25 min",
-    description: "Corte para crianças até 12 anos em ambiente descontraído.",
+    priceLabel: "R$ 35",
+    durationMinutes: 25,
+    description: "Corte para crianças de até 12 anos em atendimento rápido.",
   },
 ];
+
+export function getServiceById(serviceId: string | null | undefined) {
+  return services.find((service) => service.id === serviceId);
+}
+
+export function getServiceByStoredValue(serviceValue: string | null | undefined) {
+  if (!serviceValue) {
+    return undefined;
+  }
+
+  return (
+    getServiceById(serviceValue) ??
+    services.find((service) => service.name === serviceValue)
+  );
+}

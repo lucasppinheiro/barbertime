@@ -1,137 +1,178 @@
 "use client";
 
-import { useState } from "react";
-
-const months = [
-  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
-];
-
-const hours = Array.from({ length: 12 }, (_, i) => i + 9);
-const minutes = ["00", "15", "30", "45"];
-
-function getDaysInMonth(month: number, year: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
+import { useEffect, useMemo } from "react";
+import {
+  getAvailableSlotsForDate,
+  getBookableDateOptions,
+  type AppointmentRecordLike,
+} from "@/lib/appointments";
+import { getServiceById } from "@/lib/services";
 
 export function DateTimePicker({
-  name,
-  required,
+  appointmentAt,
+  appointments,
+  error,
+  onAppointmentChange,
+  onDateChange,
+  selectedDate,
+  serviceId,
 }: {
-  name: string;
-  required?: boolean;
+  appointmentAt: string;
+  appointments: AppointmentRecordLike[];
+  error?: string;
+  onAppointmentChange: (value: string) => void;
+  onDateChange: (value: string) => void;
+  selectedDate: string;
+  serviceId: string;
 }) {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const years = [currentYear, currentYear + 1];
-
-  const [year, setYear] = useState(currentYear);
-  const [month, setMonth] = useState(now.getMonth());
-  const [day, setDay] = useState(now.getDate());
-  const [hour, setHour] = useState(10);
-  const [minute, setMinute] = useState("00");
-
-  const daysCount = getDaysInMonth(month, year);
-  const days = Array.from({ length: daysCount }, (_, i) => i + 1);
-
-  const isoValue = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:${minute}`;
+  const dateOptions = useMemo(
+    () =>
+      serviceId
+        ? getBookableDateOptions({
+            appointments,
+            serviceId,
+          })
+        : [],
+    [appointments, serviceId],
+  );
+  const slotOptions = useMemo(
+    () =>
+      serviceId && selectedDate
+        ? getAvailableSlotsForDate({
+            appointments,
+            dateKey: selectedDate,
+            serviceId,
+          })
+        : [],
+    [appointments, selectedDate, serviceId],
+  );
+  const service = getServiceById(serviceId);
 
   const inputClass =
-    "h-11 w-full rounded-lg border border-zinc-300 bg-zinc-50 px-3 text-sm text-zinc-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20";
+    "h-12 w-full rounded-2xl border border-stone-300 bg-stone-50 px-4 text-sm text-stone-950 outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-500/15 disabled:cursor-not-allowed disabled:opacity-60";
+
+  useEffect(() => {
+    if (!serviceId) {
+      if (selectedDate) {
+        onDateChange("");
+      }
+      if (appointmentAt) {
+        onAppointmentChange("");
+      }
+      return;
+    }
+
+    if (dateOptions.length === 0) {
+      if (selectedDate) {
+        onDateChange("");
+      }
+      if (appointmentAt) {
+        onAppointmentChange("");
+      }
+      return;
+    }
+
+    const nextDate = dateOptions.some((option) => option.value === selectedDate)
+      ? selectedDate
+      : dateOptions[0]?.value ?? "";
+
+    if (nextDate !== selectedDate) {
+      onDateChange(nextDate);
+      return;
+    }
+
+    if (!slotOptions.some((option) => option.value === appointmentAt)) {
+      onAppointmentChange(slotOptions[0]?.value ?? "");
+    }
+  }, [
+    appointmentAt,
+    dateOptions,
+    onAppointmentChange,
+    onDateChange,
+    selectedDate,
+    serviceId,
+    slotOptions,
+  ]);
 
   return (
     <div className="grid gap-3">
-      <input type="hidden" name={name} value={isoValue} />
-
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid gap-3 sm:grid-cols-[1.4fr,1fr]">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-500">Dia</label>
+          <label
+            htmlFor="appointmentDate"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.24em] text-stone-500"
+          >
+            Data
+          </label>
           <select
-            value={day}
-            onChange={(e) => setDay(Number(e.target.value))}
-            required={required}
+            id="appointmentDate"
+            value={selectedDate}
+            onChange={(event) => onDateChange(event.target.value)}
+            disabled={!serviceId || dateOptions.length === 0}
             className={inputClass}
           >
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {String(d).padStart(2, "0")}
+            {!serviceId && <option value="">Escolha primeiro o serviço</option>}
+            {serviceId && dateOptions.length === 0 && (
+              <option value="">Nenhuma data disponível</option>
+            )}
+            {dateOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label} ({option.slotCount} slots)
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-500">Mês</label>
+          <label
+            htmlFor="appointmentTime"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.24em] text-stone-500"
+          >
+            Horário
+          </label>
           <select
-            value={month}
-            onChange={(e) => {
-              const newMonth = Number(e.target.value);
-              setMonth(newMonth);
-              const maxDay = getDaysInMonth(newMonth, year);
-              if (day > maxDay) setDay(maxDay);
-            }}
+            id="appointmentTime"
+            value={appointmentAt}
+            onChange={(event) => onAppointmentChange(event.target.value)}
+            disabled={!serviceId || !selectedDate || slotOptions.length === 0}
             className={inputClass}
           >
-            {months.map((m, i) => (
-              <option key={m} value={i}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-500">Ano</label>
-          <select
-            value={year}
-            onChange={(e) => {
-              const newYear = Number(e.target.value);
-              setYear(newYear);
-              const maxDay = getDaysInMonth(month, newYear);
-              if (day > maxDay) setDay(maxDay);
-            }}
-            className={inputClass}
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
+            {!selectedDate && <option value="">Escolha uma data</option>}
+            {selectedDate && slotOptions.length === 0 && (
+              <option value="">Nenhum slot livre</option>
+            )}
+            {slotOptions.map((slot) => (
+              <option key={slot.value} value={slot.value}>
+                {slot.label}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-500">Hora</label>
-          <select
-            value={hour}
-            onChange={(e) => setHour(Number(e.target.value))}
-            className={inputClass}
-          >
-            {hours.map((h) => (
-              <option key={h} value={h}>
-                {String(h).padStart(2, "0")}h
-              </option>
-            ))}
-          </select>
+      {service && (
+        <div className="rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-600">
+          <p className="font-semibold text-stone-900">{service.name}</p>
+          <p className="mt-1">{service.priceLabel} • {service.durationMinutes} min</p>
+          <p className="mt-1 text-xs text-stone-500">
+            Slots em passos de 15 min dentro do expediente.
+          </p>
         </div>
+      )}
 
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-500">Minuto</label>
-          <select
-            value={minute}
-            onChange={(e) => setMinute(e.target.value)}
-            className={inputClass}
-          >
-            {minutes.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      {!serviceId && (
+        <p className="text-sm text-stone-500">
+          Escolha um serviço para ver os dias e horários disponíveis.
+        </p>
+      )}
+
+      {serviceId && dateOptions.length === 0 && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Não há mais slots livres para esse serviço nos próximos 21 dias.
+        </p>
+      )}
+
+      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
     </div>
   );
 }
