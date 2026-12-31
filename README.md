@@ -2,9 +2,11 @@
 
 Agenda online de uma barbearia fictícia. O cliente escolhe o serviço e o horário, informa nome e telefone e recebe um link para consultar ou cancelar a reserva. Não há cadastro.
 
+**[Acessar a demonstração](https://barbertime-three.vercel.app)**. Use dados fictícios: nenhum atendimento acontece.
+
 ![Primeira etapa da reserva, com os serviços agrupados, a duração e o preço de cada um](docs/agenda.png)
 
-**Tecnologias:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Prisma 7, PostgreSQL 18, Zod, Vitest e Playwright.
+**Tecnologias:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Prisma 7, PostgreSQL 18, Zod, Vitest e Playwright. A demonstração usa Vercel e Neon, ambos em São Paulo.
 
 ## Duas pessoas, um horário
 
@@ -16,7 +18,7 @@ Agora quem decide é o PostgreSQL, no momento de gravar:
 - **As gravações entram em fila** com um *advisory lock*. Só com a restrição, reservas simultâneas às vezes esperavam umas pelas outras, e o banco derrubava uma delas por *deadlock*.
 - **Quem perde o horário** é avisado, vê a lista atualizada e não precisa digitar os dados de novo.
 
-O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e exige que só uma passe. Em um teste de carga com cem reservas simultâneas, uma foi aceita, e as outras 99 receberam o aviso.
+O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e exige que só uma passe. Em um teste de carga local, com cem reservas simultâneas, uma foi aceita, e as outras 99 receberam o aviso.
 
 ## Decisões
 
@@ -32,6 +34,17 @@ O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e
 ![Etapas da reserva no celular: serviço, dia e horário, dados e confirmação](docs/celular.png)
 
 A reserva tem três etapas: serviço, horário e dados. O botão de voltar do celular retorna uma etapa, sem sair do site e sem apagar o que já foi digitado. Os testes de navegador rodam em tela de computador e de celular, e também cobrem uso só pelo teclado, resposta perdida e toque antes de o JavaScript carregar.
+
+## Medições
+
+Feitas no site publicado, a partir de uma conexão residencial no Brasil:
+
+| O que foi medido | Resultado |
+| --- | --- |
+| Abrir a página, 40 pedidos em sequência | 33 ms na mediana e 184 ms no percentil 95 |
+| Consultar os horários, 40 pedidos em sequência | 48 ms na mediana e 82 ms no percentil 95 |
+| 20 reservas simultâneas do mesmo horário | 1 aceita e 19 avisadas |
+| Lighthouse para celular | 100 em acessibilidade, boas práticas e SEO |
 
 ## Como rodar
 
