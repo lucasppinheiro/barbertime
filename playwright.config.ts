@@ -1,24 +1,25 @@
-import path from "node:path";
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
-const rootDir = path.resolve(__dirname);
+const baseURL = "http://localhost:3200";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  timeout: 90_000,
-  use: {
-    baseURL: "http://localhost:3200",
-    trace: "on-first-retry",
-  },
+  timeout: 30_000,
+  // Os testes disputam a mesma agenda.
+  workers: 1,
+  use: { baseURL, trace: "retain-on-failure" },
+  projects: [
+    { name: "computador", use: devices["Desktop Chrome"] },
+    { name: "celular", use: devices["Pixel 7"] },
+  ],
   webServer: {
-    command: "npm run dev:e2e",
-    cwd: rootDir,
+    command: "npm run start:e2e",
     env: {
-      ...process.env,
-      DATABASE_URL: "file:./prisma/e2e.db",
-      NEXT_PUBLIC_SITE_URL: "http://localhost:3200",
+      DATABASE_URL:
+        "postgresql://barbertime:barbertime@localhost:5433/barbertime_e2e",
+      RATE_LIMIT_SECRET: "teste",
     },
-    port: 3200,
-    reuseExistingServer: false,
+    timeout: 120_000,
+    url: baseURL,
   },
 });

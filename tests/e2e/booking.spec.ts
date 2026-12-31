@@ -1,29 +1,184 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test("creates a booking and shows the public confirmation summary", async ({
+// Cada teste é uma conexão diferente para o limite de reservas por hora.
+test.beforeEach(async ({ context }) => {
+  await context.setExtraHTTPHeaders({ "X-Forwarded-For": crypto.randomUUID() });
+});
+
+const slots = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Horário" }).getByRole("radio");
+
+const confirm = (page: Page) =>
+  page.getByRole("button", { name: "Reservar horário" });
+
+async function choose(page: Page, index = 0) {
+  await page.goto("/");
+  await page.getByText("Barba", { exact: true }).click();
+  const slot = page
+    .getByRole("radiogroup", { name: "Horário" })
+    .locator("label")
+    .nth(index);
+  const time = await slot.innerText();
+  await slot.click();
+  return time;
+}
+
+async function identify(page: Page, name = "Ana Souza") {
+  await page.getByLabel("Nome").fill(name);
+  await page.getByLabel("Telefone com DDD").fill("43999991234");
+}
+
+test("reserva, consulta pelo link e cancela", async ({ page }) => {
+  const time = await choose(page);
+  await identify(page);
+  await confirm(page).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Horário reservado" }),
+  ).toBeVisible();
+  await expect(page.getByText(`às ${time}`)).toBeVisible();
+  await expect(page.getByText("Em nome de Ana Souza")).toBeVisible();
+
+  const calendar = await page.request.get(`${page.url()}/agenda.ics`);
+  expect(await calendar.text()).toContain("SUMMARY:Barba na BarberTime");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Cancelar reserva" }).click();
+  await page.getByRole("button", { name: "Sim, cancelar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reserva cancelada" }),
+  ).toBeVisible();
+
+  expect(await choose(page)).toBe(time);
+});
+
+test("avisa quem perdeu o horário e mantém o que já foi digitado", async ({
+  page,
+  browser,
+}) => {
+  const other = await browser.newPage();
+  const time = await choose(page);
+  expect(await choose(other)).toBe(time);
+
+  await identify(other, "Outra pessoa");
+  await confirm(other).click();
+  await expect(other.getByText("Em nome de Outra pessoa")).toBeVisible();
+
+  await identify(page);
+  await confirm(page).click();
+  await expect(
+    page.getByText("Esse horário acabou de ser reservado. Escolha outro."),
+  ).toBeVisible();
+  await expect(page.getByRole("radio", { name: time })).toHaveCount(0);
+  await expect(page.getByLabel("Nome")).toHaveValue("Ana Souza");
+
+  await page
+    .getByRole("radiogroup", { name: "Horário" })
+    .locator("label")
+    .first()
+    .click();
+  await confirm(page).click();
+  await expect(page.getByText("Em nome de Ana Souza")).toBeVisible();
+});
+
+test("não duplica a reserva se a resposta se perder", async ({ page }) => {
+  await choose(page);
+  await identify(page);
+
+  // O servidor grava, mas a resposta não chega ao navegador.
+  await page.route(
+    "**/api/appointments",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await confirm(page).click();
+  await expect(page.getByText(/Sem resposta do servidor/)).toBeVisible();
+
+  await confirm(page).click();
+  await expect(
+    page.getByRole("heading", { name: "Horário reservado" }),
+  ).toBeVisible();
+});
+
+test("aproveita o que foi preenchido antes de o JavaScript carregar", async ({
   page,
 }) => {
-  const uniqueCustomer = `Teste ${Date.now()}`;
+  let release = () => {};
+  const loaded = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/*.js", async (route) => {
+    await loaded;
+    await route.continue();
+  });
 
+  await page.goto("/", { waitUntil: "commit" });
+  await page.getByText("Barba", { exact: true }).click();
+  await identify(page);
+  release();
+
+  await page
+    .getByRole("radiogroup", { name: "Horário" })
+    .locator("label")
+    .first()
+    .click();
+  await confirm(page).click();
+  await expect(page.getByText("Em nome de Ana Souza")).toBeVisible();
+});
+
+test("mostra como corrigir nome e telefone", async ({ page }) => {
+  await choose(page);
+  await page.getByLabel("Telefone com DDD").fill("999");
+  await confirm(page).click();
+
+  await expect(page.getByText("Informe seu nome.")).toBeVisible();
+  await expect(page.getByText(/Informe um telefone com DDD/)).toBeVisible();
+  await expect(page.getByLabel("Nome")).toBeFocused();
+});
+
+test("abre mesmo com a agenda fora do ar e permite carregar de novo", async ({
+  page,
+}) => {
+  await page.route("**/api/availability", (route) =>
+    route.fulfill({ status: 503 }),
+  );
   await page.goto("/");
-  await page.getByLabel("Nome completo").fill(uniqueCustomer);
-  await page.getByLabel("Telefone").fill("11999991234");
-  await page.getByLabel("Serviço").selectOption("barba");
+  await page.getByText("Barba", { exact: true }).click();
+  await expect(
+    page.getByText("Não foi possível carregar os horários."),
+  ).toBeVisible();
 
-  const dateSelect = page.getByLabel("Data");
-  const slotSelect = page.getByLabel("Horário");
+  await page.unroute("**/api/availability");
+  await page.getByRole("button", { name: "Carregar de novo" }).click();
+  await expect(slots(page).first()).toBeAttached();
+});
 
-  await expect(dateSelect).toBeEnabled();
-  await dateSelect.selectOption({ index: 0 });
-  await expect(slotSelect).toBeEnabled();
-  await slotSelect.selectOption({ index: 0 });
-  await page.getByLabel(/Observações/i).fill("Fluxo E2E");
-  await page.getByRole("button", { name: "Confirmar agendamento" }).click();
+test("funciona só com o teclado", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Celular não usa teclado físico.");
+  await page.goto("/");
+  await page.getByRole("radio", { name: /Corte tradicional/ }).focus();
+  await page.keyboard.press("Space");
+  await expect(slots(page).first()).toBeAttached();
+  await page.keyboard.press("Tab"); // dia
+  await page.keyboard.press("Tab"); // horário
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Ana Souza");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("43999991234");
+  await page.keyboard.press("Enter");
 
-  await expect(page.getByText("Horário reservado com sucesso.")).toBeVisible();
-  await expect(page.getByText(uniqueCustomer)).toBeVisible();
-  await expect(page.getByText("Próximos passos")).toBeVisible();
-  await expect(page.getByText("Observações: Fluxo E2E")).toBeVisible();
-  await expect(page.getByText("Painel admin")).toHaveCount(0);
-  await expect(page.getByText(uniqueCustomer)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Horário reservado" }),
+  ).toBeVisible();
+});
+
+test("não cria rolagem lateral", async ({ page }) => {
+  await choose(page);
+  const [content, screen] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    window.innerWidth,
+  ]);
+  expect(content).toBeLessThanOrEqual(screen);
 });
