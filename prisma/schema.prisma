@@ -3,16 +3,23 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model Appointment {
-  id            String   @id @default(cuid())
+  // UUID aleatório criado pelo navegador. É a chave do link da reserva, então
+  // só quem reservou o conhece, e repetir o mesmo envio não duplica a reserva.
+  id            String    @id
+  service       String
+  startsAt      DateTime  @db.Timestamptz(3)
+  endsAt        DateTime  @db.Timestamptz(3)
   customerName  String
   customerPhone String
-  service       String
-  appointmentAt DateTime
   notes         String?
-  status        String   @default("pendente")
-  createdAt     DateTime @default(now())
+  // HMAC do IP, usado só para limitar reservas em sequência.
+  clientHash    String
+  createdAt     DateTime  @db.Timestamptz(3)
+  canceledAt    DateTime? @db.Timestamptz(3)
+
+  @@index([clientHash, createdAt])
 }

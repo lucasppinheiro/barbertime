@@ -1,67 +1,48 @@
-export type AppointmentService = {
-  id: string;
-  name: string;
-  priceLabel: string;
-  durationMinutes: number;
-  description: string;
-};
-
-export const services: AppointmentService[] = [
+export const services = [
   {
     id: "corte-tradicional",
-    name: "Corte Tradicional",
-    priceLabel: "R$ 45",
+    name: "Corte tradicional",
+    price: 45,
     durationMinutes: 30,
-    description: "Corte clássico com máquina e tesoura, finalizado com pomada.",
+    description: "Máquina e tesoura",
   },
   {
     id: "barba",
     name: "Barba",
-    priceLabel: "R$ 35",
+    price: 35,
     durationMinutes: 20,
-    description: "Aparar e modelar com navalha, toalha quente e balm.",
+    description: "Navalha e toalha quente",
   },
   {
     id: "corte-barba",
-    name: "Corte + Barba",
-    priceLabel: "R$ 70",
+    name: "Corte e barba",
+    price: 70,
     durationMinutes: 50,
-    description: "Combo completo de corte e barba com acabamento premium.",
+    description: "Os dois no mesmo horário",
   },
   {
     id: "pigmentacao",
     name: "Pigmentação",
-    priceLabel: "R$ 60",
+    price: 60,
     durationMinutes: 40,
-    description: "Disfarce de falhas e fios brancos para um visual mais uniforme.",
+    description: "Cobre falhas e fios brancos",
   },
   {
     id: "sobrancelha",
     name: "Sobrancelha",
-    priceLabel: "R$ 20",
+    price: 20,
     durationMinutes: 10,
-    description: "Design e limpeza para um acabamento preciso.",
+    description: "Desenho e limpeza",
   },
   {
     id: "corte-infantil",
-    name: "Corte Infantil",
-    priceLabel: "R$ 35",
+    name: "Corte infantil",
+    price: 35,
     durationMinutes: 25,
-    description: "Corte para crianças de até 12 anos em atendimento rápido.",
+    description: "Até 12 anos",
   },
 ];
 
-export function getServiceById(serviceId: string | null | undefined) {
-  return services.find((service) => service.id === serviceId);
-}
-
-export function getServiceByStoredValue(serviceValue: string | null | undefined) {
-  if (!serviceValue) {
-    return undefined;
-  }
-
-  return (
-    getServiceById(serviceValue) ??
-    services.find((service) => service.name === serviceValue)
-  );
+export function getService(id: string) {
+  return services.find((service) => service.id === id);
 }

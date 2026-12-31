@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: barbertime
+      POSTGRES_PASSWORD: barbertime
+      POSTGRES_DB: barbertime
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U barbertime"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

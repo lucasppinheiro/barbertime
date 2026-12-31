@@ -1,36 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f5efe6;
-  --foreground: #191410;
-  --surface: #fffaf3;
-  --accent: #b7791f;
-  --accent-strong: #8f5a12;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-display);
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+@theme {
+  --color-fundo: #eef3f9;
+  --color-papel: #ffffff;
+  --color-linha: #cbd7e6;
+  --color-marinho: #12305c;
+  --color-marinho-forte: #0b2143;
+  --color-texto: #1b2a41;
+  --color-suave: #4d5f78;
+  --color-vermelho: #b3202c;
+  --font-sans: var(--font-archivo);
 }
 
 body {
-  color-scheme: light;
-  background: var(--background);
-  color: var(--foreground);
-  background-image:
-    radial-gradient(circle at top left, rgb(183 121 31 / 0.12), transparent 26%),
-    radial-gradient(circle at top right, rgb(41 37 36 / 0.08), transparent 28%);
-  font-family: var(--font-geist-sans), sans-serif;
+  background: var(--color-fundo);
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
 }
 
-::selection {
-  background: rgb(183 121 31 / 0.22);
-  color: var(--foreground);
+h1,
+h2 {
+  color: var(--color-marinho-forte);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-vermelho);
+  outline-offset: 2px;
+}
+
+/* O poste da barbearia. Ele gira enquanto a reserva está sendo gravada. */
+.poste {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-papel) 0 10px,
+    var(--color-vermelho) 10px 20px,
+    var(--color-papel) 20px 30px,
+    var(--color-marinho) 30px 40px
+  );
+  background-size: 56.57px 56.57px;
+}
+
+body:has([aria-busy="true"]) .poste {
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    background-position: 56.57px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has([aria-busy="true"]) .poste {
+    animation: none;
+  }
 }

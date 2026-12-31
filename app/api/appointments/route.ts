@@ -1,105 +1,109 @@
-import { NextResponse } from "next/server";
-import {
-  getDateBounds,
-  getScheduleViolationMessage,
-  isSlotAvailable,
-  parseAppointmentInput,
-} from "@/lib/appointments";
-import {
-  createAppointmentSchema,
-  getFirstSchemaError,
-} from "@/lib/appointment-schemas";
+import { createHmac } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { bookingSchema } from "@/lib/booking-schema";
 import { prisma } from "@/lib/prisma";
-import { getServiceById } from "@/lib/services";
+import { DAY, isOffered } from "@/lib/schedule";
+import { getService } from "@/lib/services";
+
+const BOOKING_LOCK = 1;
+const MAX_BOOKINGS_PER_HOUR = 5;
+const HOUR = 60 * 60_000;
+
+// Código do PostgreSQL para a restrição que impede horários sobrepostos.
+const EXCLUSION_VIOLATION = "23P01";
+
+function isOverlapError(error: unknown) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+
+  const adapterError = error.meta?.driverAdapterError as
+    | { cause?: { originalCode?: string } }
+    | undefined;
+
+  return adapterError?.cause?.originalCode === EXCLUSION_VIOLATION;
+}
+
+function fail(status: number, error: string, headers?: HeadersInit) {
+  return Response.json({ error }, { status, headers });
+}
+
+function hashClient(request: Request) {
+  // A Vercel sobrescreve este cabeçalho, então quem chama não consegue forjá-lo.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ?? "";
+
+  return createHmac("sha256", process.env.RATE_LIMIT_SECRET!)
+    .update(ip)
+    .digest("hex");
+}
 
 export async function POST(request: Request) {
-  let body: unknown;
-
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Não foi possível ler os dados enviados." },
-      { status: 400 },
-    );
-  }
-
-  const record =
-    typeof body === "object" && body !== null
-      ? (body as Record<string, unknown>)
-      : {};
-  const parsedBody = createAppointmentSchema.safeParse({
-    appointmentAt: String(record.appointmentAt ?? ""),
-    customerName: String(record.customerName ?? ""),
-    customerPhone: String(record.customerPhone ?? ""),
-    notes: typeof record.notes === "string" ? record.notes : "",
-    serviceId: String(record.serviceId ?? record.service ?? ""),
-  });
-
-  if (!parsedBody.success) {
-    return NextResponse.json(
-      { error: getFirstSchemaError(parsedBody.error) },
-      { status: 400 },
-    );
-  }
-
-  const service = getServiceById(parsedBody.data.serviceId);
-  const parsedDate = parseAppointmentInput(parsedBody.data.appointmentAt);
-
-  if (!service || !parsedDate) {
-    return NextResponse.json(
-      { error: "Selecione um horário válido." },
-      { status: 400 },
-    );
-  }
-
-  const scheduleViolation = getScheduleViolationMessage(
-    parsedDate.date,
-    service.durationMinutes,
+  const parsed = bookingSchema.safeParse(
+    await request.json().catch(() => null),
   );
 
-  if (scheduleViolation) {
-    return NextResponse.json({ error: scheduleViolation }, { status: 400 });
+  if (!parsed.success) {
+    return fail(400, parsed.error.issues[0].message);
   }
 
-  const dateBounds = getDateBounds(parsedBody.data.appointmentAt.slice(0, 10));
+  const { id, serviceId, customerName, customerPhone, notes } = parsed.data;
+  const { durationMinutes } = getService(serviceId)!;
+  const start = Date.parse(parsed.data.start);
+  const now = Date.now();
 
-  if (!dateBounds) {
-    return NextResponse.json(
-      { error: "Selecione um horário válido." },
-      { status: 400 },
-    );
+  if (!isOffered(start, durationMinutes, now)) {
+    return fail(409, "Esse horário não está mais disponível. Escolha outro.");
   }
 
-  const existingAppointments = await prisma.appointment.findMany({
-    orderBy: { appointmentAt: "asc" },
-    where: {
-      appointmentAt: {
-        gte: dateBounds.start,
-        lte: dateBounds.end,
-      },
-      status: {
-        not: "cancelado",
-      },
-    },
-  });
+  try {
+    const clientHash = hashClient(request);
 
-  if (!isSlotAvailable(parsedDate.date, parsedBody.data.serviceId, existingAppointments)) {
-    return NextResponse.json(
-      { error: "Esse horário acabou de ser reservado. Escolha outro slot." },
-      { status: 409 },
-    );
+    const isLimited = await prisma.$transaction(async (tx) => {
+      // Uma gravação por vez. Sem a fila, reservas simultâneas podem esperar
+      // umas pelas outras, e o PostgreSQL derruba uma delas (deadlock). Ela
+      // também impede que uma rajada de pedidos passe pelo limite por hora.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK})`;
+
+      // O mesmo id é o mesmo envio repetido, por exemplo depois de a conexão cair.
+      if (await tx.appointment.findUnique({ where: { id } })) return false;
+
+      // Nome e telefone não ficam guardados depois do atendimento.
+      await tx.appointment.deleteMany({
+        where: { endsAt: { lt: new Date(now - DAY) } },
+      });
+
+      const recent = await tx.appointment.count({
+        where: { clientHash, createdAt: { gt: new Date(now - HOUR) } },
+      });
+      if (recent >= MAX_BOOKINGS_PER_HOUR) return true;
+
+      await tx.appointment.create({
+        data: {
+          id,
+          service: serviceId,
+          startsAt: new Date(start),
+          endsAt: new Date(start + durationMinutes * 60_000),
+          customerName,
+          customerPhone,
+          notes: notes || null,
+          clientHash,
+          createdAt: new Date(now),
+        },
+      });
+      return false;
+    });
+
+    if (isLimited) {
+      return fail(429, "Muitas reservas seguidas. Tente de novo em uma hora.", {
+        "Retry-After": "3600",
+      });
+    }
+
+    return Response.json({ id }, { status: 201 });
+  } catch (error) {
+    if (isOverlapError(error)) {
+      return fail(409, "Esse horário acabou de ser reservado. Escolha outro.");
+    }
+
+    console.error("Falha ao gravar a reserva", error);
+    return fail(503, "Não foi possível reservar agora. Tente de novo.");
   }
-
-  const appointment = await prisma.appointment.create({
-    data: {
-      appointmentAt: parsedDate.date,
-      customerName: parsedBody.data.customerName,
-      customerPhone: parsedBody.data.customerPhone,
-      notes: parsedBody.data.notes ?? null,
-      service: parsedBody.data.serviceId,
-    },
-  });
-
-  return NextResponse.json(appointment, { status: 201 });
 }
