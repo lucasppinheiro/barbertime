@@ -2,7 +2,7 @@
 
 Agenda online de uma barbearia fictícia. O cliente escolhe o serviço e o horário, informa nome e telefone e recebe um link para consultar ou cancelar a reserva. Não há cadastro.
 
-![Tela de agendamento com serviços, calendário, horários e resumo da reserva](docs/agenda.png)
+![Primeira etapa da reserva, com os serviços agrupados, a duração e o preço de cada um](docs/agenda.png)
 
 **Tecnologias:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Prisma 7, PostgreSQL 18, Zod, Vitest e Playwright.
 
@@ -16,7 +16,7 @@ Agora quem decide é o PostgreSQL, no momento de gravar:
 - **As gravações entram em fila** com um *advisory lock*. Só com a restrição, reservas simultâneas às vezes esperavam umas pelas outras, e o banco derrubava uma delas por *deadlock*.
 - **Quem perde o horário** é avisado, vê a lista atualizada e não precisa digitar os dados de novo.
 
-O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e exige que só uma passe.
+O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e exige que só uma passe. Em um teste de carga com cem reservas simultâneas, uma foi aceita, e as outras 99 receberam o aviso.
 
 ## Decisões
 
@@ -31,19 +31,7 @@ O [teste](tests/api.test.ts) envia dez reservas simultâneas do mesmo horário e
 
 ![Etapas da reserva no celular: serviço, dia e horário, dados e confirmação](docs/celular.png)
 
-Uma reserva leva cinco toques: serviço, horário, nome, telefone e confirmar. Os testes de navegador rodam em tela de computador e de celular, e também cobrem uso só pelo teclado, resposta perdida e toque antes de o JavaScript carregar.
-
-## Medições
-
-Build de produção e banco no mesmo computador, sem a distância da internet:
-
-| O que foi medido | Resultado |
-| --- | --- |
-| Consultar os horários, um pedido por vez | 5 ms no percentil 95 |
-| Reservar, um pedido por vez | 17 ms no percentil 95 |
-| 100 pessoas reservando o mesmo horário juntas | 1 aceita, 99 avisadas, em até 0,6 s |
-| Conteúdo principal visível em celular com 4G lento simulado | 0,8 s |
-| Lighthouse para celular | 97 em desempenho e 100 em acessibilidade, boas práticas e SEO |
+A reserva tem três etapas: serviço, horário e dados. O botão de voltar do celular retorna uma etapa, sem sair do site e sem apagar o que já foi digitado. Os testes de navegador rodam em tela de computador e de celular, e também cobrem uso só pelo teclado, resposta perdida e toque antes de o JavaScript carregar.
 
 ## Como rodar
 
