@@ -4,9 +4,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const buttonClass =
-  "inline-flex h-12 items-center justify-center rounded-md px-5 font-semibold";
+  "inline-flex h-12 items-center justify-center rounded-xl px-5 font-semibold";
 
-export function ReservationActions({ id }: { id: string }) {
+export function ReservationActions({
+  id,
+  message,
+}: {
+  id: string;
+  message: string;
+}) {
   const router = useRouter();
   const [isCopied, setIsCopied] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
@@ -46,15 +52,24 @@ export function ReservationActions({ id }: { id: string }) {
             await navigator.clipboard.writeText(window.location.href);
             setIsCopied(true);
           }}
-          className={`${buttonClass} min-w-36 bg-marinho text-white hover:bg-marinho-forte`}
+          className={`${buttonClass} min-w-36 bg-azul text-white hover:bg-azul-forte`}
         >
           <span aria-live="polite">{isCopied ? "Link copiado" : "Copiar link"}</span>
         </button>
         <a
           href={`/reserva/${id}/agenda.ics`}
-          className={`${buttonClass} border-2 border-marinho text-marinho hover:bg-papel`}
+          className={`${buttonClass} border-2 border-azul text-azul hover:bg-superficie`}
         >
           Salvar no calendário
+        </a>
+        <a
+          // Sem número: quem clica escolhe o contato.
+          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          target="_blank"
+          rel="noreferrer"
+          className={`${buttonClass} border-2 border-azul text-azul hover:bg-superficie`}
+        >
+          Enviar pelo WhatsApp
         </a>
       </div>
 
@@ -76,7 +91,7 @@ export function ReservationActions({ id }: { id: string }) {
                 type="button"
                 onClick={() => setIsAsking(false)}
                 disabled={isCanceling}
-                className={`${buttonClass} border-2 border-marinho text-marinho hover:bg-papel`}
+                className={`${buttonClass} border-2 border-azul text-azul hover:bg-superficie`}
               >
                 Manter reserva
               </button>

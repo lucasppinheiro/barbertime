@@ -2,8 +2,8 @@
 
 export default function ErrorPage() {
   return (
-    <div className="max-w-xl pt-4 sm:pt-8">
-      <h1 className="text-4xl font-extrabold">
+    <div className="pt-4 sm:pt-8">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">
         A página não carregou
       </h1>
       <p className="mt-4">
@@ -12,7 +12,7 @@ export default function ErrorPage() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="mt-6 h-12 rounded-md bg-marinho px-5 font-semibold text-white"
+        className="mt-6 h-12 rounded-xl bg-azul px-5 font-semibold text-white"
       >
         Carregar de novo
       </button>

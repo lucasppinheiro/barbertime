@@ -22,17 +22,18 @@ export default async function ReservationPage({
   if (!service) notFound();
 
   const { canceledAt, customerName, startsAt, endsAt } = reservation;
+  const when = `${formatDay(startsAt)}, às ${formatTime(startsAt)}`;
 
   return (
-    <div className="max-w-xl pt-4 sm:pt-8">
-      <h1 className="text-4xl font-extrabold sm:text-5xl">
+    <div className="pt-4 sm:pt-8">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">
         {canceledAt ? "Reserva cancelada" : "Horário reservado"}
       </h1>
-      <div className="mt-8 rounded-lg bg-papel p-5 sm:p-6">
+      <div className="mt-8 rounded-2xl bg-superficie p-5 sm:p-6">
         <p
-          className={`text-2xl font-bold text-marinho-forte first-letter:uppercase ${canceledAt ? "line-through" : ""}`}
+          className={`text-2xl font-bold first-letter:uppercase ${canceledAt ? "line-through" : ""}`}
         >
-          {formatDay(startsAt)}, às {formatTime(startsAt)}
+          {when}
         </p>
         <p className="mt-2">
           {service.name}, até {formatTime(endsAt)}. {formatPrice(service.price)},
@@ -44,12 +45,15 @@ export default async function ReservationPage({
       {canceledAt ? (
         <p className="mt-6">O horário voltou para a agenda.</p>
       ) : (
-        <ReservationActions id={id} />
+        <ReservationActions
+          id={id}
+          message={`Reserva na BarberTime (barbearia fictícia): ${service.name}, ${when}.`}
+        />
       )}
       <p className="mt-8">
         <Link
           href="/"
-          className="font-semibold text-marinho underline underline-offset-4"
+          className="font-semibold text-azul underline underline-offset-4"
         >
           Reservar outro horário
         </Link>

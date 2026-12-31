@@ -5,22 +5,26 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "X-Forwarded-For": crypto.randomUUID() });
 });
 
-const slots = (page: Page) =>
-  page.getByRole("radiogroup", { name: "Horário" }).getByRole("radio");
+const slots = (page: Page) => page.getByRole("button", { name: /^\d\d:\d\d$/ });
 
 const confirm = (page: Page) =>
   page.getByRole("button", { name: "Reservar horário" });
 
-async function choose(page: Page, index = 0) {
-  await page.goto("/");
-  await page.getByText("Barba", { exact: true }).click();
-  const slot = page
-    .getByRole("radiogroup", { name: "Horário" })
-    .locator("label")
-    .nth(index);
+const service = (page: Page, name: string) =>
+  page.getByRole("link", { name: new RegExp(`^${name}`) });
+
+/** Espera os horários e toca no primeiro. */
+async function pickSlot(page: Page) {
+  const slot = slots(page).first();
   const time = await slot.innerText();
   await slot.click();
   return time;
+}
+
+async function choose(page: Page) {
+  await page.goto("/");
+  await service(page, "Barba").click();
+  return pickSlot(page);
 }
 
 async function identify(page: Page, name = "Ana Souza") {
@@ -56,7 +60,9 @@ test("avisa quem perdeu o horário e mantém o que já foi digitado", async ({
   page,
   browser,
 }) => {
-  const other = await browser.newPage();
+  const other = await browser.newPage({
+    extraHTTPHeaders: { "X-Forwarded-For": crypto.randomUUID() },
+  });
   const time = await choose(page);
   expect(await choose(other)).toBe(time);
 
@@ -69,14 +75,10 @@ test("avisa quem perdeu o horário e mantém o que já foi digitado", async ({
   await expect(
     page.getByText("Esse horário acabou de ser reservado. Escolha outro."),
   ).toBeVisible();
-  await expect(page.getByRole("radio", { name: time })).toHaveCount(0);
-  await expect(page.getByLabel("Nome")).toHaveValue("Ana Souza");
+  await expect(page.getByRole("button", { name: time })).toHaveCount(0);
 
-  await page
-    .getByRole("radiogroup", { name: "Horário" })
-    .locator("label")
-    .first()
-    .click();
+  await pickSlot(page);
+  await expect(page.getByLabel("Nome")).toHaveValue("Ana Souza");
   await confirm(page).click();
   await expect(page.getByText("Em nome de Ana Souza")).toBeVisible();
 });
@@ -103,7 +105,7 @@ test("não duplica a reserva se a resposta se perder", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("aproveita o que foi preenchido antes de o JavaScript carregar", async ({
+test("aproveita o toque feito antes de o JavaScript carregar", async ({
   page,
 }) => {
   let release = () => {};
@@ -114,15 +116,13 @@ test("aproveita o que foi preenchido antes de o JavaScript carregar", async ({
   });
 
   await page.goto("/", { waitUntil: "commit" });
-  await page.getByText("Barba", { exact: true }).click();
-  await identify(page);
+  const tap = service(page, "Barba").click();
+  await page.waitForTimeout(300);
   release();
+  await tap;
 
-  await page
-    .getByRole("radiogroup", { name: "Horário" })
-    .locator("label")
-    .first()
-    .click();
+  await pickSlot(page);
+  await identify(page);
   await confirm(page).click();
   await expect(page.getByText("Em nome de Ana Souza")).toBeVisible();
 });
@@ -144,25 +144,26 @@ test("abre mesmo com a agenda fora do ar e permite carregar de novo", async ({
     route.fulfill({ status: 503 }),
   );
   await page.goto("/");
-  await page.getByText("Barba", { exact: true }).click();
+  await service(page, "Barba").click();
   await expect(
     page.getByText("Não foi possível carregar os horários."),
   ).toBeVisible();
 
   await page.unroute("**/api/availability");
   await page.getByRole("button", { name: "Carregar de novo" }).click();
-  await expect(slots(page).first()).toBeAttached();
+  await expect(slots(page).first()).toBeVisible();
 });
 
 test("funciona só com o teclado", async ({ page, isMobile }) => {
   test.skip(isMobile, "Celular não usa teclado físico.");
   await page.goto("/");
-  await page.getByRole("radio", { name: /Corte tradicional/ }).focus();
-  await page.keyboard.press("Space");
-  await expect(slots(page).first()).toBeAttached();
-  await page.keyboard.press("Tab"); // dia
-  await page.keyboard.press("Tab"); // horário
-  await page.keyboard.press("Space");
+  await service(page, "Corte tradicional").focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Escolha o dia e o horário" }),
+  ).toBeFocused();
+  await slots(page).first().focus();
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.type("Ana Souza");
   await page.keyboard.press("Tab");
@@ -172,6 +173,34 @@ test("funciona só com o teclado", async ({ page, isMobile }) => {
   await expect(
     page.getByRole("heading", { name: "Horário reservado" }),
   ).toBeVisible();
+});
+
+test("volta uma etapa por vez e mantém as escolhas", async ({ page }) => {
+  await choose(page);
+  await identify(page);
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Escolha o dia e o horário" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Escolha o serviço" }),
+  ).toBeVisible();
+
+  await service(page, "Corte e barba").click();
+  await pickSlot(page);
+  await expect(page.getByLabel("Nome")).toHaveValue("Ana Souza");
+  await page.getByRole("button", { name: /1\. Serviço/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Escolha o serviço" }),
+  ).toBeVisible();
+});
+
+test("recarregar mantém o serviço escolhido", async ({ page }) => {
+  await choose(page);
+  await page.reload();
+  await expect(slots(page).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Barba/ })).toBeVisible();
 });
 
 test("não cria rolagem lateral", async ({ page }) => {

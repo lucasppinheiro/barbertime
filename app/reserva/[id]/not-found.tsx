@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export default function ReservationNotFound() {
   return (
-    <div className="max-w-xl pt-4 sm:pt-8">
-      <h1 className="text-4xl font-extrabold">
+    <div className="pt-4 sm:pt-8">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">
         Reserva não encontrada
       </h1>
       <p className="mt-4">
@@ -13,7 +13,7 @@ export default function ReservationNotFound() {
       <p className="mt-6">
         <Link
           href="/"
-          className="font-semibold text-marinho underline underline-offset-4"
+          className="font-semibold text-azul underline underline-offset-4"
         >
           Reservar um horário
         </Link>

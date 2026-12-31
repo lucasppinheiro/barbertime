@@ -24,7 +24,7 @@ function atHour(day: string, hour: number) {
 }
 
 /** 0 é domingo. */
-export function getWeekday(day: string) {
+function getWeekday(day: string) {
   return new Date(`${day}T00:00:00Z`).getUTCDay();
 }
 

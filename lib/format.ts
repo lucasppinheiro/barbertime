@@ -12,8 +12,22 @@ const longDay = new Intl.DateTimeFormat("pt-BR", {
   timeZone,
 });
 
+const shortDay = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone,
+});
+
 export const formatTime = (instant: number | Date) => time.format(instant);
 export const formatDay = (instant: number | Date) => longDay.format(instant);
+/** As partes de um dia curto, sem ponto: "sex", "1", "jan". */
+export function getDayParts(instant: number) {
+  const parts = shortDay.formatToParts(instant);
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)!.value.replace(".", "");
+  return { weekday: get("weekday"), day: get("day"), month: get("month") };
+}
 export const formatPrice = (price: number) => `R$ ${price}`;
 
 export function onlyDigits(phone: string) {

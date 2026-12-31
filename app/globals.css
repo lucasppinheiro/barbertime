@@ -1,58 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-fundo: #eef3f9;
-  --color-papel: #ffffff;
-  --color-linha: #cbd7e6;
-  --color-marinho: #12305c;
-  --color-marinho-forte: #0b2143;
-  --color-texto: #1b2a41;
-  --color-suave: #4d5f78;
+  --color-superficie: #f1f3f6;
+  --color-linha: #dfe3e9;
+  --color-azul: #1d4fd8;
+  --color-azul-forte: #173fae;
+  --color-texto: #14171c;
+  --color-suave: #5a6270;
   --color-vermelho: #b3202c;
-  --font-sans: var(--font-archivo);
+  --font-sans: var(--font-figtree);
 }
 
 body {
-  background: var(--color-fundo);
+  background: #fff;
   color: var(--color-texto);
   font-variant-numeric: tabular-nums;
 }
 
-h1,
-h2 {
-  color: var(--color-marinho-forte);
+h1 {
   text-wrap: balance;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-vermelho);
+  outline: 3px solid var(--color-azul);
   outline-offset: 2px;
 }
 
-/* O poste da barbearia. Ele gira enquanto a reserva está sendo gravada. */
-.poste {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--color-papel) 0 10px,
-    var(--color-vermelho) 10px 20px,
-    var(--color-papel) 20px 30px,
-    var(--color-marinho) 30px 40px
-  );
-  background-size: 56.57px 56.57px;
-}
-
-body:has([aria-busy="true"]) .poste {
-  animation: girar 0.7s linear infinite;
-}
-
-@keyframes girar {
-  to {
-    background-position: 56.57px 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body:has([aria-busy="true"]) .poste {
-    animation: none;
-  }
+/* O título recebe o foco a cada etapa só para o leitor de tela anunciá-la. */
+h1:focus {
+  outline: none;
 }

@@ -1,47 +1,111 @@
-export const services = [
+export const serviceGroups = [
   {
-    id: "corte-tradicional",
-    name: "Corte tradicional",
-    price: 45,
-    durationMinutes: 30,
-    description: "Máquina e tesoura",
+    name: "Cabelo",
+    services: [
+      {
+        id: "corte-tradicional",
+        name: "Corte tradicional",
+        price: 35,
+        durationMinutes: 30,
+        description: "Topo na tesoura e lados curtos",
+      },
+      {
+        id: "degrade",
+        name: "Degradê",
+        price: 40,
+        durationMinutes: 45,
+        description: "Laterais com transição gradual",
+      },
+      {
+        id: "corte-maquina",
+        name: "Corte na máquina",
+        price: 25,
+        durationMinutes: 20,
+        description: "Mesma altura em toda a cabeça",
+      },
+      {
+        id: "corte-infantil",
+        name: "Corte infantil",
+        price: 30,
+        durationMinutes: 30,
+        description: "Para crianças de até 12 anos",
+      },
+    ],
   },
   {
-    id: "barba",
-    name: "Barba",
-    price: 35,
-    durationMinutes: 20,
-    description: "Navalha e toalha quente",
+    name: "Barba e rosto",
+    services: [
+      {
+        id: "barba",
+        name: "Barba",
+        price: 30,
+        durationMinutes: 30,
+        description: "Modelagem com toalha quente",
+      },
+      {
+        id: "acabamento",
+        name: "Acabamento",
+        price: 15,
+        durationMinutes: 15,
+        description: "Contorno da nuca e costeletas",
+      },
+      {
+        id: "sobrancelha",
+        name: "Sobrancelha",
+        price: 15,
+        durationMinutes: 15,
+        description: "Alinhamento e remoção de fios",
+      },
+      {
+        id: "limpeza-pele",
+        name: "Limpeza de pele",
+        price: 35,
+        durationMinutes: 30,
+        description: "Esfoliação e máscara facial",
+      },
+    ],
   },
   {
-    id: "corte-barba",
-    name: "Corte e barba",
-    price: 70,
-    durationMinutes: 50,
-    description: "Os dois no mesmo horário",
+    name: "Combos",
+    services: [
+      {
+        id: "corte-barba",
+        name: "Corte e barba",
+        price: 60,
+        durationMinutes: 50,
+        description: "Corte tradicional e barba",
+      },
+      {
+        id: "combo-completo",
+        name: "Combo completo",
+        price: 70,
+        durationMinutes: 60,
+        description: "Corte, barba e sobrancelha",
+      },
+    ],
   },
   {
-    id: "pigmentacao",
-    name: "Pigmentação",
-    price: 60,
-    durationMinutes: 40,
-    description: "Cobre falhas e fios brancos",
-  },
-  {
-    id: "sobrancelha",
-    name: "Sobrancelha",
-    price: 20,
-    durationMinutes: 10,
-    description: "Desenho e limpeza",
-  },
-  {
-    id: "corte-infantil",
-    name: "Corte infantil",
-    price: 35,
-    durationMinutes: 25,
-    description: "Até 12 anos",
+    name: "Tratamentos",
+    services: [
+      {
+        id: "pigmentacao",
+        name: "Pigmentação",
+        price: 35,
+        durationMinutes: 40,
+        description: "Cobertura de fios grisalhos",
+      },
+      {
+        id: "hidratacao",
+        name: "Hidratação",
+        price: 30,
+        durationMinutes: 30,
+        description: "Tratamento para fios secos",
+      },
+    ],
   },
 ];
+
+const services = serviceGroups.flatMap((group) => group.services);
 
 export function getService(id: string) {
   return services.find((service) => service.id === id);
